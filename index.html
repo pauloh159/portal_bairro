@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal do Bairro</title>
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Custom scrollbar hiding */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS (Lucide Replacements) ---
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Search = (props) => (
+            <IconBase {...props}>
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </IconBase>
+        );
+
+        const ChevronLeft = (props) => (
+            <IconBase {...props}>
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </IconBase>
+        );
+
+        const ChevronRight = (props) => (
+            <IconBase {...props}>
+                <polyline points="9 18 15 12 9 6"></polyline>
+            </IconBase>
+        );
+
+        const ChevronDown = (props) => (
+            <IconBase {...props}>
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </IconBase>
+        );
+
+        const ChevronUp = (props) => (
+            <IconBase {...props}>
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </IconBase>
+        );
+
+        // --- DATA (Mock Data) ---
+        const fullBanners = [
+            {
+                id: 1,
+                title: "Oferta Especial de Verão",
+                brand: "Loja A",
+                image: "https://placehold.co/1200x400/2563eb/white?text=Loja+A+-+Oferta+Especial",
+                link: "#",
+                description: "Aproveite os melhores descontos da estação!"
+            },
+            {
+                id: 2,
+                title: "Lançamento Exclusivo",
+                brand: "Marca B",
+                image: "https://placehold.co/1200x400/dc2626/white?text=Marca+B+-+Lançamento",
+                link: "#",
+                description: "Confira as novidades que preparamos para você."
+            },
+            {
+                id: 3,
+                title: "Descontos Imperdíveis",
+                brand: "Empresa C",
+                image: "https://placehold.co/1200x400/16a34a/white?text=Empresa+C+-+Descontos",
+                link: "#",
+                description: "Toda a loja com até 50% de desconto."
+            }
+        ];
+
+        const medBanners = [
+            {
+                id: 1,
+                brand: "Cliente Gold 1",
+                image: "https://placehold.co/1200x200/9333ea/white?text=Cliente+Gold+1",
+                link: "#",
+                description: "Parceiro oficial do portal."
+            },
+            {
+                id: 2,
+                brand: "Cliente Gold 2",
+                image: "https://placehold.co/1200x200/ea580c/white?text=Cliente+Gold+2",
+                link: "#",
+                description: "Serviços de qualidade garantida."
+            },
+            {
+                id: 3,
+                brand: "Cliente Gold 3",
+                image: "https://placehold.co/1200x200/0891b2/white?text=Cliente+Gold+3",
+                link: "#",
+                description: "As melhores soluções para o seu dia a dia."
+            }
+        ];
+
+        // Generate 27 mini banners
+        const miniBanners = Array.from({ length: 27 }, (_, i) => ({
+            id: i + 1,
+            brand: `Parceiro ${i + 1}`,
+            image: `https://placehold.co/300x150/${Math.floor(Math.random()*16777215).toString(16)}/white?text=Parceiro+${i + 1}`,
+            link: "#",
+            discount: `${Math.floor(Math.random() * 20) + 5}% OFF`
+        }));
+
+        // Generate 30 list items
+        const listCompanies = Array.from({ length: 30 }, (_, i) => ({
+            id: i + 1,
+            name: `Empresa Local ${i + 1}`,
+            category: ["Serviços", "Comércio", "Alimentação"][Math.floor(Math.random() * 3)],
+            description: "Descrição breve dos serviços oferecidos pela empresa.",
+            phone: "(11) 99999-9999",
+            link: "#"
+        }));
+
+        // --- COMPONENTS ---
+
+        const Header = () => {
+            const scrollToCompanyList = () => {
+                const element = document.getElementById('company-list');
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                }
+            };
+
+            return (
+                <header className="bg-purple-800 text-white">
+                    <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+                        <div className="flex items-center gap-8 flex-1">
+                            <div className="text-2xl font-bold whitespace-nowrap">PORTAL DO BAIRRO</div>
+                            
+                            <div className="relative flex-1 max-w-2xl hidden md:block">
+                                <input
+                                    type="text"
+                                    placeholder="Pesquisar loja ou produto"
+                                    className="w-full py-2 px-4 rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-300"
+                                />
+                                <Search className="absolute right-3 top-2.5 text-gray-500 w-5 h-5" />
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-6 ml-4">
+                            <button 
+                                onClick={scrollToCompanyList}
+                                className="bg-white text-purple-800 px-4 py-2 rounded font-bold hover:bg-gray-100 transition-colors text-sm whitespace-nowrap"
+                            >
+                                Ver Todas as Lojas
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div className="md:hidden px-4 pb-3">
+                        <div className="relative">
+                            <input
+                                type="text"
+                                placeholder="Pesquisar..."
+                                className="w-full py-2 px-4 rounded text-gray-800"
+                            />
+                            <Search className="absolute right-3 top-2.5 text-gray-500 w-5 h-5" />
+                        </div>
+                    </div>
+                </header>
+            );
+        };
+
+        const HeroSection = () => {
+            const [sortedBanners, setSortedBanners] = useState([]);
+            const [currentSlide, setCurrentSlide] = useState(0);
+
+            useEffect(() => {
+                const msPerDay = 24 * 60 * 60 * 1000;
+                const daysSinceEpoch = Math.floor(Date.now() / msPerDay);
+                const rotationIndex = Math.floor(daysSinceEpoch / 10);
+                
+                const rotated = [...fullBanners];
+                const shift = rotationIndex % rotated.length;
+                
+                for (let i = 0; i < shift; i++) {
+                    rotated.push(rotated.shift());
+                }
+                
+                setSortedBanners(rotated);
+            }, []);
+
+            useEffect(() => {
+                if (sortedBanners.length === 0) return;
+                
+                const timer = setInterval(() => {
+                    setCurrentSlide((prev) => (prev + 1) % sortedBanners.length);
+                }, 5000);
+                
+                return () => clearInterval(timer);
+            }, [sortedBanners.length]);
+
+            if (sortedBanners.length === 0) return null;
+
+            const nextSlide = () => {
+                setCurrentSlide((prev) => (prev + 1) % sortedBanners.length);
+            };
+
+            const prevSlide = () => {
+                setCurrentSlide((prev) => (prev - 1 + sortedBanners.length) % sortedBanners.length);
+            };
+
+            return (
+                <section className="container mx-auto px-4 py-6">
+                    <div className="relative rounded-xl overflow-hidden shadow-lg h-64 md:h-[400px] group bg-gray-100">
+                        <div 
+                            className="flex transition-transform duration-500 ease-out h-full"
+                            style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+                        >
+                            {sortedBanners.map((banner) => (
+                                <div key={banner.id} className="w-full h-full flex-shrink-0 relative">
+                                    <a href={banner.link} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                                        <img 
+                                            src={banner.image} 
+                                            alt={banner.title} 
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </a>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button 
+                            onClick={prevSlide}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-2 rounded-full backdrop-blur-sm transition-colors opacity-0 group-hover:opacity-100 z-10"
+                        >
+                            <ChevronLeft size={24} />
+                        </button>
+                        <button 
+                            onClick={nextSlide}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-2 rounded-full backdrop-blur-sm transition-colors opacity-0 group-hover:opacity-100 z-10"
+                        >
+                            <ChevronRight size={24} />
+                        </button>
+
+                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                            {sortedBanners.map((_, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setCurrentSlide(idx)}
+                                    className={`w-2 h-2 rounded-full transition-all ${
+                                        currentSlide === idx ? 'bg-white w-6' : 'bg-white/50'
+                                    }`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const MedBanner = () => {
+            return (
+                <section className="container mx-auto px-4 py-8 bg-gray-50">
+                    <h2 className="text-xl font-bold mb-6 text-gray-800">Destaques da Semana</h2>
+                    <div className="flex flex-col gap-6">
+                        {medBanners.map((banner) => (
+                            <a 
+                                key={banner.id} 
+                                href={banner.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block w-full bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden group"
+                            >
+                                <div className="w-full h-40 md:h-56 relative">
+                                    <img 
+                                        src={banner.image} 
+                                        alt={banner.brand} 
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                                    />
+                                </div>
+                            </a>
+                        ))}
+                    </div>
+                </section>
+            );
+        };
+
+        const MiniBanner = () => {
+            const scrollRef = useRef(null);
+            const scrollAmount = 300; 
+
+            const scrollLeft = () => {
+                if (scrollRef.current) {
+                    scrollRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+                }
+            };
+
+            const scrollRight = () => {
+                if (scrollRef.current) {
+                    const container = scrollRef.current;
+                    const maxScrollLeft = container.scrollWidth - container.clientWidth;
+                    
+                    if (container.scrollLeft >= maxScrollLeft - 10) {
+                        container.scrollTo({ left: 0, behavior: 'smooth' });
+                    } else {
+                        container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+                    }
+                }
+            };
+            
+            const handleScrollLeftInfinite = () => {
+                if (scrollRef.current) {
+                    const container = scrollRef.current;
+                    if (container.scrollLeft <= 10) {
+                        container.scrollTo({ left: container.scrollWidth, behavior: 'smooth' });
+                    } else {
+                        container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+                    }
+                }
+            }
+
+            return (
+                <section className="container mx-auto px-4 py-8">
+                    <div className="flex items-center justify-between mb-6">
+                        <h2 className="text-xl font-bold text-gray-800">Conheça Nossos Parceiros</h2>
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={handleScrollLeftInfinite}
+                                className="p-2 rounded-full bg-gray-200 hover:bg-gray-300 transition-colors"
+                                aria-label="Anterior"
+                            >
+                                <ChevronLeft size={20} />
+                            </button>
+                            <button 
+                                onClick={scrollRight}
+                                className="p-2 rounded-full bg-gray-200 hover:bg-gray-300 transition-colors"
+                                aria-label="Próximo"
+                            >
+                                <ChevronRight size={20} />
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div 
+                        ref={scrollRef}
+                        className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory"
+                        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                    >
+                        {miniBanners.map((banner, index) => (
+                            <div 
+                                key={`${banner.id}-${index}`} 
+                                className="min-w-[250px] md:min-w-[280px] bg-white border border-gray-100 rounded-lg p-4 flex flex-col items-center justify-between shadow-sm hover:shadow-md transition-shadow flex-shrink-0 snap-start"
+                            >
+                                <div className="w-full h-32 mb-4 flex items-center justify-center bg-gray-50 rounded overflow-hidden">
+                                    <img src={banner.image} alt={banner.brand} className="w-full h-full object-cover" />
+                                </div>
+                                
+                                <div className="text-center w-full mb-4">
+                                    <h3 className="font-bold text-gray-800 mb-1">{banner.brand}</h3>
+                                </div>
+                                
+                                <div className="w-full mt-auto">
+                                    <a 
+                                        href={banner.link} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="block w-full bg-purple-700 text-white text-sm font-bold py-2.5 rounded text-center hover:bg-purple-800 transition-colors"
+                                    >
+                                        VISITAR
+                                    </a>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            );
+        };
+
+        const CompanyList = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const visibleCompanies = isOpen ? listCompanies : listCompanies.slice(0, 12);
+
+            return (
+                <section id="company-list" className="container mx-auto px-4 py-12 border-t border-gray-200">
+                    <div className="flex items-center justify-between mb-8">
+                        <h2 className="text-xl font-bold text-gray-800">Lojas Populares e Autônomos</h2>
+                        <button 
+                            onClick={() => setIsOpen(!isOpen)}
+                            className="flex items-center gap-1 text-purple-600 hover:text-purple-800 font-medium text-sm"
+                        >
+                            {isOpen ? (
+                                <React.Fragment>Ver menos <ChevronUp className="w-4 h-4" /></React.Fragment>
+                            ) : (
+                                <React.Fragment>Ver todas as lojas <ChevronDown className="w-4 h-4" /></React.Fragment>
+                            )}
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        {visibleCompanies.map((company) => (
+                            <div key={company.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-all duration-300 flex flex-col items-center text-center group h-full">
+                                <div className="w-20 h-20 mb-3 rounded-full overflow-hidden bg-gray-50 flex items-center justify-center border border-gray-100">
+                                    <img 
+                                        src={`https://placehold.co/100x100/purple/white?text=${company.name.charAt(0)}`} 
+                                        alt={company.name} 
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                                
+                                <h3 className="font-bold text-gray-800 text-sm mb-3 min-h-[40px] flex items-center justify-center">
+                                    {company.name}
+                                </h3>
+                                
+                                <div className="mt-auto w-full">
+                                    <a 
+                                        href={company.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block w-full bg-gray-900 text-white text-xs font-bold py-2 rounded hover:bg-gray-700 transition-colors"
+                                    >
+                                        VISITAR
+                                    </a>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            );
+        };
+
+        const App = () => {
+            return (
+                <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
+                    <Header />
+                    
+                    <main className="space-y-8 pb-16">
+                        <HeroSection />
+                        <MedBanner />
+                        <MiniBanner />
+                        <CompanyList />
+                    </main>
+
+                    <footer className="bg-gray-900 text-gray-400 py-8">
+                        <div className="container mx-auto px-4 flex flex-col items-center justify-center gap-6">
+                            <div className="text-center">
+                                <h3 className="text-white text-xl font-bold mb-4">Portal do Bairro</h3>
+                                <p className="text-sm max-w-md mx-auto mb-6">
+                                    Conectando você às melhores ofertas e serviços da sua região.
+                                </p>
+                                
+                                <a 
+                                    href="#" 
+                                    className="inline-block bg-purple-700 hover:bg-purple-600 text-white font-bold py-3 px-8 rounded-full transition-colors"
+                                >
+                                    Anuncie sua marca
+                                </a>
+                            </div>
+                            
+                            <div className="w-full pt-8 border-t border-gray-800 text-center text-sm mt-4">
+                                <p>&copy; 2026 Portal do Bairro. Todos os direitos reservados.</p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
